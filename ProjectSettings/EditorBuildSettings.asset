@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/A2/A2_Superhot.unity
-    guid: 14add47b7e1b5fd428407127ac9cf483
+    path: Assets/A3/Scenes/town.unity
+    guid: 295ad71d4ff427d4ca4ecf1ae82c7295
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

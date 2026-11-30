@@ -66,3 +66,7 @@ Desktop.ini
 
 # raw downloaded asset packs
 /_Downloads/
+
+# misc
+/.utmp/
+*.mp4

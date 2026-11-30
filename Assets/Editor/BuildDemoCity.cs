@@ -15,7 +15,7 @@ public static class BuildDemoCity
     const float CityScale = 3f;
     const int IslandRadius = 13;
 
-    static Material townMat, enemyMat;
+    static Material townMat, enemyMat, groundMat;
     static System.Random rng;
     static int missing;
 
@@ -29,6 +29,11 @@ public static class BuildDemoCity
 
         townMat = MakeMat("Town_Mat", TownDir + "Textures/colormap.png", null);
         enemyMat = MakeMat("Enemy_Mat", EnemyDir + "Textures/T_Enemies_BaseColor.png", EnemyDir + "Textures/T_Enemies_Emissive.png");
+
+        groundMat = MakeMat("Ground_Mat", "", null);
+        groundMat.SetColor("_BaseColor", new Color(0.52f, 0.56f, 0.50f));
+        groundMat.SetColor("_Color", new Color(0.52f, 0.56f, 0.50f));
+        EditorUtility.SetDirty(groundMat);
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         rng = new System.Random(7);
@@ -101,6 +106,9 @@ public static class BuildDemoCity
             if (d != null) d.transform.LookAt(new Vector3(0, 3, -20));
         }
 
+        foreach (var tr in rootGo.GetComponentsInChildren<Transform>())
+            GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticEditorFlags.BatchingStatic);
+
         // camera
         var cam = Camera.main;
         if (cam != null)
@@ -144,32 +152,38 @@ public static class BuildDemoCity
 
     static void BuildGround(Transform isl, int radius, bool rocks)
     {
-        for (int x = -radius; x <= radius; x++)
-            for (int z = -radius; z <= radius; z++)
-                if (x * x + z * z <= radius * radius + 0.5f)
-                    Place("road", isl, new Vector3(x, 0, z));
+        // one big flat disc instead of hundreds of road tiles
+        var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        disc.name = "Ground";
+        disc.transform.SetParent(isl, false);
+        disc.transform.localPosition = new Vector3(0, -0.22f, 0);
+        disc.transform.localScale = new Vector3(radius * 2f + 1f, 0.25f, radius * 2f + 1f);
+        var oldCol = disc.GetComponent<Collider>();
+        if (oldCol != null) Object.DestroyImmediate(oldCol);
+        disc.AddComponent<MeshCollider>();
+        disc.GetComponent<Renderer>().sharedMaterial = groundMat;
         if (!rocks) return;
 
-        int layers = Mathf.Max(3, radius / 2);
+        // few big rocks hanging underneath
+        int layers = radius >= 8 ? 2 : 1; // fewer, bigger rocks
         for (int i = 0; i < layers; i++)
         {
             float t = (float)i / layers;
-            float sc = Mathf.Lerp(2.4f, 1.3f, t);
-            float y = -0.3f - i * 1.3f;
-            for (int ringIdx = 0; ringIdx < 2; ringIdx++)
+            float sc = Mathf.Lerp(0.30f, 0.17f, t) * radius * 1.6f;
+            float y = -0.4f - i * radius * 0.16f;
+            float ring = radius * (1f - t * 0.8f) * 0.8f;
+            int n = radius >= 8 ? (i == 0 ? 4 : 3) : 2;
+            for (int k = 0; k < n; k++)
             {
-                float ring = radius * (1f - t) * 0.85f * (ringIdx == 0 ? 1f : 0.5f);
-                int n = ring < 0.6f ? 1 : Mathf.CeilToInt(2f * Mathf.PI * ring / (1.4f * sc));
-                if (ringIdx == 1 && ring < 0.6f) continue;
-                for (int k = 0; k < n; k++)
-                {
-                    float a = k * Mathf.PI * 2f / n + (float)rng.NextDouble() * 0.3f;
-                    Vector3 pos = ring < 0.6f ? new Vector3(0, y, 0) : new Vector3(Mathf.Cos(a) * ring, y, Mathf.Sin(a) * ring);
-                    PlaceRot(rng.Next(2) == 0 ? "rock-large" : "rock-wide", isl, pos,
-                        Quaternion.Euler(180, rng.Next(360), 0), Vector3.one * sc, TownDir);
-                }
+                float a2 = k * Mathf.PI * 2f / n + (float)rng.NextDouble() * 0.3f;
+                Vector3 pos = new Vector3(Mathf.Cos(a2) * ring, y, Mathf.Sin(a2) * ring);
+                PlaceRot(rng.Next(2) == 0 ? "rock-large" : "rock-wide", isl, pos,
+                    Quaternion.Euler(180, rng.Next(360), 0), Vector3.one * sc, TownDir);
             }
         }
+        // core rock hanging in the middle
+        PlaceRot("rock-large", isl, new Vector3(0, -0.4f - layers * radius * 0.16f, 0),
+            Quaternion.Euler(180, 0, 0), Vector3.one * radius * 0.45f, TownDir);
     }
 
     static readonly Vector2Int[] Dirs = {
@@ -183,8 +197,9 @@ public static class BuildDemoCity
             for (int z = z0; z < z0 + d; z++)
             {
                 tiles.Add(new Vector2Int(x, z));
-                Place("planks", parent, new Vector3(x, 0.03f, z));
             }
+        PlaceRot("planks", parent, new Vector3(x0 + (w - 1) / 2f, 0.03f, z0 + (d - 1) / 2f),
+            Quaternion.identity, new Vector3(w, 1f, d), TownDir);
         for (int x = x0 - 1; x <= x0 + w; x++)
             for (int z = z0 - 1; z <= z0 + d; z++)
                 occ.Add(new Vector2Int(x, z));
@@ -276,7 +291,7 @@ public static class BuildDemoCity
         bool isNew = mat == null;
         if (isNew) mat = new Material(sh);
         mat.shader = sh;
-        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(baseTexPath);
+        var tex = string.IsNullOrEmpty(baseTexPath) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(baseTexPath);
         if (tex != null)
         {
             mat.SetTexture("_BaseMap", tex);
