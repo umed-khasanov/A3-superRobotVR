@@ -53,14 +53,14 @@ https://youtu.be/wWTxlVSkVMg
 - Sci-Fi Essentials Kit (robot) - Quaternius (CC0)
 - Rocks - (add source)
 
-Sounds and music (source, author, licence):
-- shoot - (add)
-- break - (add)
-- clank - (add)
-- hurt - (add)
-- click - (add)
-- start - (add)
-- music - (add)
+Sounds and music (all from Pixabay, https://pixabay.com/sound-effects/, Pixabay Content License):
+- shoot - Pixabay
+- break - Pixabay
+- clank - Pixabay
+- hurt - Pixabay
+- click - Pixabay
+- start - Pixabay
+- music - Pixabay
 
 ## Author
 
